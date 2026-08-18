@@ -1,0 +1,1 @@
+export async function generateSplat(file:File):Promise<string>{const body=new FormData();body.append('image',file);const r=await fetch('/api/generate-splat',{method:'POST',body});if(!r.ok)throw Error(`ML-Sharp request failed: ${r.status}`);const d=await r.json() as {splatUrl?:string};if(!d.splatUrl)throw Error('Missing splatUrl');return d.splatUrl}

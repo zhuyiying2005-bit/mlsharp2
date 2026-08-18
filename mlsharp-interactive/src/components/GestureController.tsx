@@ -1,0 +1,8 @@
+import {useEffect,useRef} from 'react';
+import {FilesetResolver,HandLandmarker} from '@mediapipe/tasks-vision';
+type C={yaw:number;pitch:number;zoom:number};
+export default function GestureController({onCameraChange}:{onCameraChange:(c:C)=>void}){
+ const video=useRef<HTMLVideoElement>(null);const raf=useRef<number>();const stream=useRef<MediaStream|null>(null);
+ useEffect(()=>{let live=true;async function start(){try{const v=video.current;if(!v)return;stream.current=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});v.srcObject=stream.current;await v.play();const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');const lm=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});let yaw=0,pitch=0,zoom=1,last=.5;const loop=()=>{if(!live)return;const h=lm.detectForVideo(v,performance.now()).landmarks?.[0];if(h){const palm=h[9],pinch=Math.hypot(h[8].x-h[4].x,h[8].y-h[4].y);yaw+=(palm.x-last)*-5;pitch+=(.5-palm.y)*.018;zoom+=(Math.max(.72,Math.min(1.7,.95+(.18-pinch)*2.2))-zoom)*.12;last=palm.x;onCameraChange({yaw,pitch,zoom})}raf.current=requestAnimationFrame(loop)};loop()}catch(e){console.warn('Hand tracking unavailable',e)}}void start();return()=>{live=false;if(raf.current)cancelAnimationFrame(raf.current);stream.current?.getTracks().forEach(t=>t.stop())}},[onCameraChange]);
+ return <video ref={video} className="hand-camera" muted playsInline/>
+}
